@@ -1,0 +1,112 @@
+lua
+-- ===========================================
+--           Graw a garden 2 - Compact Speedhack
+--           UI Menu & Anti-AC Hotkey
+--           By Your Bro AI_Helper
+-- ===========================================
+
+-- CONFIGURATION
+local defaultMult = 1.5    -- Default speed (e.g., 1.5x)
+local maxMult = 2.5        -- Max speed allowed
+local minMult = 0.8        -- Min speed allowed
+local step = 0.1           -- Increment/decrement step
+local panicKey = Enum.KeyCode.Insert -- Hotkey for instant normal speed (e.g., INSERT key)
+local currentMult = defaultMult
+local normalSpeed = 16
+
+-- UI COMPONENTS (Minimal for compactness)
+local player = game.Players.LocalPlayer
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 180, 0, 120)
+frame.Position = UDim2.new(0.5, -90, 0.8, -60)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.Draggable = true
+frame.BorderSizePixel = 0
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, 0, 0, 25)
+title.Text = "💨 Speed Control"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+title.Font = Enum.Font.SourceSansSemibold
+
+local speedText = Instance.new("TextLabel", frame)
+speedText.Size = UDim2.new(1, 0, 0, 20)
+speedText.Position = UDim2.new(0, 0, 0.25, 0)
+speedText.Text = "Current: " .. string.format("%.1fx", currentMult)
+speedText.TextColor3 = Color3.fromRGB(200, 255, 200)
+speedText.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+speedText.Font = Enum.Font.SourceSans
+
+local btnUp = Instance.new("TextButton", frame)
+btnUp.Size = UDim2.new(0.45, 0, 0, 35)
+btnUp.Position = UDim2.new(0.025, 0, 0.45, 0)
+btnUp.Text = "⬆️ Faster"
+btnUp.BackgroundColor3 = Color3.fromRGB(0, 120, 0)
+btnUp.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnUp.Font = Enum.Font.SourceSansBold
+
+local btnDown = Instance.new("TextButton", frame)
+btnDown.Size = UDim2.new(0.45, 0, 0, 35)
+btnDown.Position = UDim2.new(0.525, 0, 0.45, 0)
+btnDown.Text = "⬇️ Slower"
+btnDown.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
+btnDown.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnDown.Font = Enum.Font.SourceSansBold
+
+local btnPanic = Instance.new("TextButton", frame)
+btnPanic.Size = UDim2.new(0.95, 0, 0, 35)
+btnPanic.Position = UDim2.new(0.025, 0, 0.73, 0)
+btnPanic.Text = "🚨 Normal Speed (" .. tostring(panicKey) .. ")"
+btnPanic.BackgroundColor3 = Color3.fromRGB(150, 100, 0)
+btnPanic.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnPanic.Font = Enum.Font.SourceSansBold
+
+-- SPEED FUNCTION
+local function setSpeed(multiplier)
+    local char = player.Character
+    if char then
+        local humanoid = char:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.WalkSpeed = normalSpeed * multiplier
+            speedText.Text = "Current: " .. string.format("%.1fx", multiplier)
+            -- print("Speed set to: " .. string.format("%.1fx", multiplier)) -- Uncomment for console logging
+        end
+    end
+end
+
+-- INITIAL SETUP & RE-SPAWN SUPPORT
+player.CharacterAdded:Connect(function(char)
+    char:WaitForChild("Humanoid").WalkSpeed = normalSpeed * currentMult
+end)
+setSpeed(currentMult)
+
+-- BUTTON CONNECTS
+btnUp.MouseButton1Click:Connect(function()
+    currentMult = math.min(currentMult + step, maxMult)
+    setSpeed(currentMult)
+end)
+btnDown.MouseButton1Click:Connect(function()
+    currentMult = math.max(currentMult - step, minMult)
+    setSpeed(currentMult)
+end)
+btnPanic.MouseButton1Click:Connect(function()
+    currentMult = 1 -- Reset to exact 1x
+    setSpeed(currentMult)
+end)
+
+-- HOTKEY CONNECTS
+game:GetService("UserInputService").InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.RightBracket then -- ']'
+        currentMult = math.min(currentMult + step, maxMult)
+        setSpeed(currentMult)
+    elseif input.KeyCode == Enum.KeyCode.LeftBracket then -- '['
+        currentMult = math.max(currentMult - step, minMult)
+        setSpeed(currentMult)
+    elseif input.KeyCode == panicKey then -- Panic key (Insert)
+        currentMult = 1
+        setSpeed(currentMult)
+    end
+end)
